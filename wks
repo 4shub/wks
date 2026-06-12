@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+if [ -z "${1:-}" ]; then
+  echo "Usage: wks <branch>"
+  exit 1
+fi
+
+BRANCH="$1"
+
+WORKTREE_PATH="$(git worktree list --porcelain | awk -v branch="refs/heads/$BRANCH" '
+  /^worktree/ { wt=$2 }
+  /^branch/ { if ($2 == branch) { print wt; exit } }
+')"
+
+if [ -z "$WORKTREE_PATH" ]; then
+  echo "Error: no worktree found for branch '$BRANCH'"
+  exit 1
+fi
+
+rm -rf "$WORKTREE_PATH"
+git worktree prune
+
+MAIN_WD="$(git worktree list --porcelain | awk '/^worktree/ { wt=$2 } /^branch/ { if ($2 == "refs/heads/main" || $2 == "refs/heads/master") { print wt; exit } }')"
+
+echo "cd $MAIN_WD"
